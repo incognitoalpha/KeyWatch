@@ -1,5 +1,13 @@
 export { shortAddress } from './address.js';
 export {
+  classifyEvent,
+  canMoveFundsOrAdminister,
+  hasRecognisedSpendingLimit,
+  hasUnknownPolicy,
+  isAdminRule,
+  type ClassifyContext,
+} from './classify.js';
+export {
   decodeEvent,
   decodeEvents,
   isPolicyEventForWallet,
@@ -11,3 +19,12 @@ export {
   type RuleContextType,
   type UnknownEvent,
 } from './events.js';
+export type {
+  Classification,
+  ClassificationCode,
+  RuleDetails,
+  RulePolicy,
+  RuleSigner,
+  Severity,
+  SpendingLimit,
+} from './types.js';

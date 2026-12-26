@@ -139,14 +139,14 @@ WEB_BASE_URL=http://localhost:5173
 ## 9. Test cases
 
 ### Unit (no network)
-- [ ] **UT-1** New unlimited rule on a token → CRITICAL
-- [ ] **UT-2** New rule with recognised spending limit → WARNING
-- [ ] **UT-3** New rule with unknown policy only → not treated as limited
-- [ ] **UT-4** Spending limit removed → CRITICAL
-- [ ] **UT-5** Limit raised → WARNING; lowered → INFO
-- [ ] **UT-6** Signer added to sole policy-free admin rule → CRITICAL with lockout wording
-- [ ] **UT-7** Signer added to a threshold rule → WARNING
-- [ ] **UT-8** Unknown or malformed event → WARNING, no crash
+- [x] ~~**UT-1** New unlimited rule on a token → CRITICAL~~
+- [x] ~~**UT-2** New rule with recognised spending limit → WARNING~~
+- [x] ~~**UT-3** New rule with unknown policy only → not treated as limited~~
+- [x] ~~**UT-4** Spending limit removed → CRITICAL~~
+- [x] ~~**UT-5** Limit raised → WARNING; lowered → INFO~~
+- [x] ~~**UT-6** Signer added to sole policy-free admin rule → CRITICAL with lockout wording~~
+- [x] ~~**UT-7** Signer added to a threshold rule → WARNING~~
+- [x] ~~**UT-8** Unknown or malformed event → WARNING, no crash~~
 - [ ] **UT-9** Same event ID twice → one alert
 - [ ] **UT-10** Restart resumes from saved cursor; corrupt state file fails loudly
 - [ ] **UT-11** Cursor older than RPC retention → warns about the gap, then resumes
@@ -191,7 +191,7 @@ WEB_BASE_URL=http://localhost:5173
 
 ### Phase 1: core logic (27 Dec)
 - [x] ~~**T1.1** Event decoder using T0.4 fixtures. **Verify:** UT-8.~~
-- [ ] **T1.2** Severity classifier. **Verify:** UT-1 to UT-7.
+- [x] ~~**T1.2** Severity classifier. **Verify:** UT-1 to UT-7.~~
 - [ ] **T1.3** Alert formatter. **Verify:** UT-12.
 
 ### Phase 2: watcher (27 Dec)
@@ -228,6 +228,7 @@ Never cut: T0.4, the headless demo, the README.
 ## 12. Progress log
 | Date/time (IST) | Task | Result / evidence | Notes |
 |---|---|---|---|
+| 2026-12-26 19:48 | T1.2 | `npm test` 4 files / 29 tests passed; `npm run typecheck` + `npm run lint` clean. UT-1..UT-8 covered in `packages/core/test/classify.test.ts`. | `classifyEvent(event, ctx)` implements section 7: new rule without recognised limit CRITICAL, with limit WARNING, unknown policy never counts; spending limit removed CRITICAL; admin lockout detection needs sole policy-free non-threshold Default rule; signer added otherwise WARNING; limit raised WARNING / lowered INFO; expiry extended WARNING; rename/removals INFO; unknown event/policy/unavailable rule WARNING. `notify` flag suppresses companion/registry/enforced events so the watcher alerts once per change. |
 | 2026-12-26 19:39 | T1.1 | `npm test` 3 files / 16 tests passed; `npm run typecheck` + `npm run lint` clean. `packages/core/src/events.ts` decodes all 33 fixture events with zero unknowns; UT-8 unknown/malformed cases return `unknown` without throwing (final WARNING severity lands in T1.2). | Decoded kinds: rule_added/removed/meta_updated, signer_registered/deregistered/added/removed, policy_registered/added/removed, spending_limit_installed/changed/uninstalled/enforced. Policy events carry `wallet` decoded from topic[1]; helper `isPolicyEventForWallet` filters shared-policy noise. |
 | 2026-12-26 19:26 | T0.4 | `npx tsx scripts/harvest-events.ts` -> 15 tx / 33 events captured in `packages/core/test/fixtures/events-t0.4.json`; `npx tsx scripts/summarize-events.ts` decoded every event; `npm test` 2 files / 6 tests passed; `npm run typecheck` + `npm run lint` clean. `docs/events.md` maps every FR-3 change to observed events or marks no dedicated event. | Account events: `signer_registered`, `signer_deregistered`, `context_rule_added`, `context_rule_removed`, `context_rule_meta_updated`, `signer_added`, `signer_removed`, `policy_registered`, `policy_added`, `policy_removed`. Spending-limit policy events: `spending_limit_installed`, `spending_limit_changed`, `spending_limit_uninstalled` (plus `spending_limit_enforced` spend event to ignore). Policy events carry wallet address in topic[1] and include other wallets; filter by watched account. Gate passes: rule/signer changes are readable from events. |
 | 2026-12-26 18:36 | T0.3 | `npx tsx scripts/spike-t0.3.ts` -> `SPIKE OK`. Wallet `CCX2W5.GQNJGU`; deploy tx `bc283b00…71dd5`, add_context_rule tx `61e51ed4…682ed`, set_spending_limit 5→20 XLM tx `d0d64399…cdc74`; spending limit read back 200000000 stroops, period 17280. `npm run typecheck` + `npm run lint` clean. | Headless Ed25519 External admin without passkey: deploy via bindings `Client.deploy` with friendbot-funded deployer; admin ops signed manually (preimage-v1 auth digest, AuthPayload `signers` map, V2 credentials preserved) then kit `resimulateAndAssemble`. Added `smart-account-kit-bindings` 0.6.0 to watcher deps for `Client`. Reusable for T3.2 demo. |
