@@ -184,7 +184,7 @@ WEB_BASE_URL=http://localhost:5173
 ### Phase 0: prove the idea (27 Dec, do this before anything else)
 - [x] ~~**T0.1** Scaffold workspaces, strict TS, Vitest, lint, `.gitignore`, `.env.example`. **Verify:** `npm test` runs.~~
 - [x] ~~**T0.2** Pin compatible versions of the kit and SDK. **Verify:** `npm ls @stellar/stellar-sdk` has no errors.~~
-- [ ] **T0.3** Spike: deploy a test account with an Ed25519 admin signer, add a rule, change a limit. **Verify:** tx hashes printed.
+- [x] ~~**T0.3** Spike: deploy a test account with an Ed25519 admin signer, add a rule, change a limit. **Verify:** tx hashes printed.~~
 - [ ] **T0.4** Fetch the events and record real topics and payloads in `docs/events.md`; save them as test fixtures. **Verify:** every FR-3 change is listed or marked "no event".
 
 **GATE:** if rule and signer changes cannot be read from events, stop and discuss polling rule state instead.
@@ -228,6 +228,7 @@ Never cut: T0.4, the headless demo, the README.
 ## 12. Progress log
 | Date/time (IST) | Task | Result / evidence | Notes |
 |---|---|---|---|
+| 2026-12-26 18:36 | T0.3 | `npx tsx scripts/spike-t0.3.ts` -> `SPIKE OK`. Wallet `CCX2W5.GQNJGU`; deploy tx `bc283b00…71dd5`, add_context_rule tx `61e51ed4…682ed`, set_spending_limit 5→20 XLM tx `d0d64399…cdc74`; spending limit read back 200000000 stroops, period 17280. `npm run typecheck` + `npm run lint` clean. | Headless Ed25519 External admin without passkey: deploy via bindings `Client.deploy` with friendbot-funded deployer; admin ops signed manually (preimage-v1 auth digest, AuthPayload `signers` map, V2 credentials preserved) then kit `resimulateAndAssemble`. Added `smart-account-kit-bindings` 0.6.0 to watcher deps for `Client`. Reusable for T3.2 demo. |
 | 2026-12-26 18:33 | T0.2 | `npm ls @stellar/stellar-sdk` exit 0: one deduped copy 17.5.0 across core, watcher, web, kit 0.11.1 and bindings 0.6.0. Testnet getHealth ok (latest ledger 6453233, retention 120960 ledgers); WebAuthn `CC7EKI…OM3F`, Ed25519 `CAAVTM…HKN4`, spending-limit `CC3CEY…YPA5`, native SAC `CDLZFC…CYSC` all live in `getLedgerEntries`. IDs written to `.env.example`. | Reality vs starting facts: latest kit is 0.11.1 (not 0.10.0); it depends on `@stellar/stellar-sdk ^17.4.0` directly (not peer), so SDK 17.5.0 is the compatible pin. Account WASM hash `c514d35e…b9e1` matches PRD. Kit README says keep existing verifiers for v0.8.0 wallets. Threshold `CAZ2WF…VS4S` and weighted `CDBYLF…LCKE` also live. |
 | 2026-12-26 18:25 | T0.1 | `npm test` 1 file / 3 tests passed; `npm run lint` and `npm run typecheck` clean; `npm run build:web` + `npm run demo` run. | npm workspaces (core, watcher, web), TS 6.0.3 strict, Vitest 5.1.2, ESLint 10 flat config. Pinned `smart-account-kit` 0.11.1 + `@stellar/stellar-sdk` 17.5.0 (kit 0.11.1 depends on SDK ^17.4.0). Root `overrides` pins `axios` 1.23.0 (audit 0). Note: npm 11 optional-deps bug needed a clean reinstall for rolldown binding, so always install from lockfile. |
 

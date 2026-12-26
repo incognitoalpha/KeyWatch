@@ -9,6 +9,7 @@
   "dependencies": {
     "@keywatch/core": "*",
     "@stellar/stellar-sdk": "17.5.0",
-    "smart-account-kit": "0.11.1"
+    "smart-account-kit": "0.11.1",
+    "smart-account-kit-bindings": "0.6.0"
   }
 }
