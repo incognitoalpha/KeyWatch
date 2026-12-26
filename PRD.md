@@ -147,13 +147,13 @@ WEB_BASE_URL=http://localhost:5173
 - [x] ~~**UT-6** Signer added to sole policy-free admin rule → CRITICAL with lockout wording~~
 - [x] ~~**UT-7** Signer added to a threshold rule → WARNING~~
 - [x] ~~**UT-8** Unknown or malformed event → WARNING, no crash~~
-- [ ] **UT-9** Same event ID twice → one alert
-- [ ] **UT-10** Restart resumes from saved cursor; corrupt state file fails loudly
-- [ ] **UT-11** Cursor older than RPC retention → warns about the gap, then resumes
+- [x] ~~**UT-9** Same event ID twice → one alert~~
+- [x] ~~**UT-10** Restart resumes from saved cursor; corrupt state file fails loudly~~
+- [x] ~~**UT-11** Cursor older than RPC retention → warns about the gap, then resumes~~
 - [x] ~~**UT-12** Rule name with markup / newlines / URL is shown harmlessly~~
 - [ ] **UT-13** Telegram failure → retried, event not marked delivered
 - [ ] **UT-14** Revoke guard refuses to remove the last valid admin rule (expired rules don't count)
-- [ ] **UT-15** More than 25 watched contracts → split across requests
+- [x] ~~**UT-15** More than 25 watched contracts → split across requests~~
 
 ### Integration (testnet)
 - [ ] **IT-1** Adding a rule produces a decoded alert within 30 s
@@ -195,7 +195,7 @@ WEB_BASE_URL=http://localhost:5173
 - [x] ~~**T1.3** Alert formatter. **Verify:** UT-12.~~
 
 ### Phase 2: watcher (27 Dec)
-- [ ] **T2.1** Polling, chunking, cursor and dedupe store. **Verify:** UT-9, 10, 11, 15.
+- [x] ~~**T2.1** Polling, chunking, cursor and dedupe store. **Verify:** UT-9, 10, 11, 15.~~
 - [ ] **T2.2** Rule detail reader. **Verify:** IT-1, IT-2.
 - [ ] **T2.3** Console and Telegram notifiers. **Verify:** UT-13, IT-6.
 - [ ] 🧑 **T2.4** Create a Telegram bot with @BotFather and add token and chat ID to `.env`. **Verify:** M-2.
@@ -228,6 +228,7 @@ Never cut: T0.4, the headless demo, the README.
 ## 12. Progress log
 | Date/time (IST) | Task | Result / evidence | Notes |
 |---|---|---|---|
+| 2026-12-26 20:17 | T2.1 | `npm test` 6 files / 40 tests passed; `npm run typecheck` + `npm run lint` clean. UT-9/10/11/15 covered in `apps/watcher/test/poller.test.ts`. | `apps/watcher/src/chunk.ts`, `state.ts`, `poller.ts`: splits >25 contracts into requests with ≤5 filters of ≤5 contract IDs; atomic JSON state stores per-group cursors, last ledger and seen event IDs; corrupt state throws; retention gap emits a warning then resumes from the saved cursor. |
 | 2026-12-26 20:03 | T1.3 | `npm test` 5 files / 34 tests passed; `npm run typecheck` + `npm run lint` clean. UT-12 covered in `packages/core/test/format.test.ts`. | `packages/core/src/format.ts` outputs plain-text alerts matching PRD layout (severity headline, wallet/rule, scope/expiry, explorer link, review/revoke link) and sanitizes untrusted rule names: flattens control chars/newlines, defangs URLs, HTML-escapes markup, bounds length. |
 | 2026-12-26 19:48 | T1.2 | `npm test` 4 files / 29 tests passed; `npm run typecheck` + `npm run lint` clean. UT-1..UT-8 covered in `packages/core/test/classify.test.ts`. | `classifyEvent(event, ctx)` implements section 7: new rule without recognised limit CRITICAL, with limit WARNING, unknown policy never counts; spending limit removed CRITICAL; admin lockout detection needs sole policy-free non-threshold Default rule; signer added otherwise WARNING; limit raised WARNING / lowered INFO; expiry extended WARNING; rename/removals INFO; unknown event/policy/unavailable rule WARNING. `notify` flag suppresses companion/registry/enforced events so the watcher alerts once per change. |
 | 2026-12-26 19:39 | T1.1 | `npm test` 3 files / 16 tests passed; `npm run typecheck` + `npm run lint` clean. `packages/core/src/events.ts` decodes all 33 fixture events with zero unknowns; UT-8 unknown/malformed cases return `unknown` without throwing (final WARNING severity lands in T1.2). | Decoded kinds: rule_added/removed/meta_updated, signer_registered/deregistered/added/removed, policy_registered/added/removed, spending_limit_installed/changed/uninstalled/enforced. Policy events carry `wallet` decoded from topic[1]; helper `isPolicyEventForWallet` filters shared-policy noise. |
