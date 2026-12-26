@@ -157,7 +157,7 @@ WEB_BASE_URL=http://localhost:5173
 
 ### Integration (testnet)
 - [ ] **IT-1** Adding a rule produces a decoded alert within 30 s
-- [ ] **IT-2** Changing a spending limit is detected from the policy contract
+- [x] ~~**IT-2** Changing a spending limit is detected from the policy contract~~
 - [ ] **IT-3** On a policy-free rule with two signers, one signer alone is rejected
 - [ ] **IT-4** Rogue key can transfer before revoke
 - [ ] **IT-5** Same rogue key **fails** after revoke
@@ -196,7 +196,7 @@ WEB_BASE_URL=http://localhost:5173
 
 ### Phase 2: watcher (27 Dec)
 - [x] ~~**T2.1** Polling, chunking, cursor and dedupe store. **Verify:** UT-9, 10, 11, 15.~~
-- [ ] **T2.2** Rule detail reader. **Verify:** IT-1, IT-2.
+- [x] ~~**T2.2** Rule detail reader. **Verify:** IT-1, IT-2.~~
 - [ ] **T2.3** Console and Telegram notifiers. **Verify:** UT-13, IT-6.
 - [ ] 🧑 **T2.4** Create a Telegram bot with @BotFather and add token and chat ID to `.env`. **Verify:** M-2.
 
@@ -228,6 +228,7 @@ Never cut: T0.4, the headless demo, the README.
 ## 12. Progress log
 | Date/time (IST) | Task | Result / evidence | Notes |
 |---|---|---|---|
+| 2026-12-26 20:31 | T2.2 | `npm test` 6 files / 40 tests passed; `npm run typecheck` + `npm run lint` clean; `npm run test:int` 1 file / 1 test passed on testnet (~30 s). `apps/watcher/test/rule-reader.int.test.ts` deploys a wallet, adds a CallContract(XLM) rule with a 50 XLM/day limit, reads it back, then sets the limit to 200 XLM and reads the new value. | `apps/watcher/src/rules.ts` maps `ContextRule` to core `RuleDetails`: scope, signer IDs/details, policy IDs/addresses, expiry and spending-limit data from the policy contract. IT-1's decoded-alert-within-30s half still needs the T2.3 notifier pipeline. |
 | 2026-12-26 20:17 | T2.1 | `npm test` 6 files / 40 tests passed; `npm run typecheck` + `npm run lint` clean. UT-9/10/11/15 covered in `apps/watcher/test/poller.test.ts`. | `apps/watcher/src/chunk.ts`, `state.ts`, `poller.ts`: splits >25 contracts into requests with ≤5 filters of ≤5 contract IDs; atomic JSON state stores per-group cursors, last ledger and seen event IDs; corrupt state throws; retention gap emits a warning then resumes from the saved cursor. |
 | 2026-12-26 20:03 | T1.3 | `npm test` 5 files / 34 tests passed; `npm run typecheck` + `npm run lint` clean. UT-12 covered in `packages/core/test/format.test.ts`. | `packages/core/src/format.ts` outputs plain-text alerts matching PRD layout (severity headline, wallet/rule, scope/expiry, explorer link, review/revoke link) and sanitizes untrusted rule names: flattens control chars/newlines, defangs URLs, HTML-escapes markup, bounds length. |
 | 2026-12-26 19:48 | T1.2 | `npm test` 4 files / 29 tests passed; `npm run typecheck` + `npm run lint` clean. UT-1..UT-8 covered in `packages/core/test/classify.test.ts`. | `classifyEvent(event, ctx)` implements section 7: new rule without recognised limit CRITICAL, with limit WARNING, unknown policy never counts; spending limit removed CRITICAL; admin lockout detection needs sole policy-free non-threshold Default rule; signer added otherwise WARNING; limit raised WARNING / lowered INFO; expiry extended WARNING; rename/removals INFO; unknown event/policy/unavailable rule WARNING. `notify` flag suppresses companion/registry/enforced events so the watcher alerts once per change. |
