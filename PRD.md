@@ -1,0 +1,236 @@
+# KeyWatch: Product Requirements Document
+
+**Event:** Stellar Hacks: Full Orbit (solo entry)
+**Deadline:** 29 Dec 2026, 20:00 UTC (30 Dec, 01:30 IST). **Internal target: submit by 29 Dec, 20:00 IST.**
+**Network:** Stellar testnet only
+
+---
+
+## 0. Instructions for Claude Code (read first, every session)
+
+### Work loop
+1. Read the Progress Log (section 12). Pick the first unchecked task whose dependencies are done.
+2. Do **one task at a time**. Write its tests with or before the code.
+3. Run the task's **Verify** step and show the real output.
+4. Only if it passes, cross the task off **in this file**:
+   - Before: `- [ ] **T1.1** Description`
+   - After: `- [x] ~~**T1.1** Description~~`
+5. Tick the matching test cases (section 9) and acceptance criteria (section 10) the same way.
+6. Add one line to the Progress Log, then commit code and PRD together: `T1.1: <summary>`.
+
+### Rules
+- **Never cross off a task you have not verified.** Code that compiles is not proof.
+- If blocked, write `- [!] **T1.1** ... BLOCKED: <reason>`, tell me, and do not fake a result.
+- If tasks are manual (marked 🧑), give me exact steps and wait for my confirmation.
+- Never invent contract IDs, WASM hashes, event names or SDK methods. Read them from installed packages, official docs or a live testnet call.
+- If reality differs from this PRD, stop, explain, and update the PRD after I agree.
+- Never commit secrets. Never add mainnet support.
+- Do not start Stretch items until every P0 box is crossed.
+
+---
+
+## 1. Problem
+Smart wallets let extra signers, apps and agents spend the owner's money. Owners have no simple way to learn when someone gains that power, or to take it back.
+
+## 2. Users
+- **Wallet owner:** uses a passkey smart account and wants to know when access changes.
+- **App team:** ships passkey login and wants monitoring for its users' accounts.
+
+## 3. Solution
+1. A **watcher** reads events from OpenZeppelin smart accounts.
+2. It turns each change into a plain-language **alert** with a severity.
+3. A **web page** shows who can spend and revokes access with the owner's passkey.
+
+### Honest limits (must appear in the README)
+- KeyWatch **detects, it does not prevent**. A new key can spend before the owner reacts.
+- A key with admin power can remove the owner's rules first.
+- Some changes cannot be revoked by the owner alone (see FR-9).
+- Events older than the RPC retention window are lost if the watcher was off.
+
+## 4. Scope
+**P0:** watch configured accounts, classify changes, console and Telegram alerts, rule list, revoke, headless demo, tests, README.
+**Stretch:** Telegram `/watch` command, hosted web page, expiry reminders.
+**Non-goals:** custom contracts, mainnet, blocking transactions, multi-user accounts, a database server.
+
+## 5. Functional requirements
+
+| ID | Requirement |
+|----|-------------|
+| FR-1 | Watch a list of smart account addresses from config. |
+| FR-2 | Poll Soroban RPC `getEvents`, resume from a saved cursor, and never alert twice for one event ID. |
+| FR-3 | Decode context rule added / removed / updated, signer added / removed, and policy added / removed. Also decode spending limit changes, which may come from the **policy contract**. |
+| FR-4 | For each change, read the current rule from chain: scope, signers, policies, expiry. |
+| FR-5 | Classify severity using section 7. |
+| FR-6 | Alert to console always, and to Telegram when configured. A failed send is retried and does not lose the event. |
+| FR-7 | Unrecognised events or policies raise a WARNING. They are never dropped silently. |
+| FR-8 | Web page: connect with passkey, list every rule in plain language, highlight risky ones. |
+| FR-9 | Revoke a rogue rule or signer with the passkey. Block any revoke that would leave no valid admin rule the owner can satisfy. Say clearly when the owner cannot revoke alone. |
+| FR-10 | `npm run demo` runs the full story on testnet without Telegram or a browser, and prints transaction hashes and explorer links. |
+| FR-11 | The web demo has a clearly labelled "Simulate phishing approval" button that adds a rogue rule. |
+
+## 6. Non-functional requirements
+- **NFR-1 Latency:** alert within 30 seconds of the transaction being confirmed.
+- **NFR-2 Safety:** the watcher holds no private keys. It is read-only.
+- **NFR-3 Untrusted input:** rule names are chosen by whoever creates the rule. Send Telegram as plain text (no `parse_mode`), render with `textContent` on the web.
+- **NFR-4 Trust:** the revoke page reads details from chain. URL parameters only select what to show.
+- **NFR-5 Code quality:** TypeScript `strict`, no `any` without a comment, lint and tests run in CI.
+- **NFR-6 Setup:** a fresh clone runs the demo in 3 commands or fewer.
+
+## 7. Severity rules
+
+| Severity | Condition |
+|----------|-----------|
+| CRITICAL | New rule that can move funds or administer the account, with no recognised spending limit |
+| CRITICAL | Spending limit policy removed |
+| CRITICAL | Signer added to the only admin rule that has no policy (it becomes a required co-signer, so the owner may be locked out) |
+| WARNING | New rule with a spending limit; limit raised; expiry extended |
+| WARNING | Signer added to any other rule, including threshold rules |
+| WARNING | Unknown event, unknown policy, or rule details unavailable |
+| INFO | Signer or rule removed, limit lowered, rename |
+
+An unknown policy **never** counts as a spending limit.
+
+Alert text format:
+```
+🔴 CRITICAL: A new key can spend from your wallet, with no limit.
+Wallet: CABC…WXYZ   Rule #3 "airdrop"
+Scope: XLM token    Expires: never
+Tx: <explorer link>
+Review and revoke: <web link>
+```
+
+## 8. Technical design
+
+**Stack:** Node ≥ 22.12, TypeScript, npm workspaces, Vitest, Vite (plain TS page), `smart-account-kit`, `@stellar/stellar-sdk`.
+**No Rust needed:** use the already deployed OpenZeppelin `stellar-accounts` builds.
+
+```
+packages/core      pure logic: decode, classify, format (no network)
+apps/watcher       RPC polling, cursor store (atomic JSON file), notifiers
+apps/web           rule list, revoke, phishing simulation
+scripts/demo.ts    headless end-to-end story
+docs/events.md     observed event topics and payloads
+```
+
+**Starting facts to re-verify in Phase 0** (researched 26 Dec 2026):
+- `smart-account-kit` v0.10.0 needs `@stellar/stellar-sdk ^16.4.1`. Read its README section on using it with SDK 17 before choosing versions.
+- stellar-accounts v0.8.0 account WASM hash: `c514d35ea67eaea9bfc1fb3327854c0c06111bc1ddebd4fe217c504c1004b9e1`
+- Testnet verifier and policy IDs: take them from the kit repo's `docs/deployments-stellar-accounts-0.8-*.md`.
+- `getEvents` allows 5 filters with 5 contract IDs each, and keeps at most about 7 days (check `getHealth`).
+- Removing or expiring the last admin rule locks the account permanently.
+- A rule with no policy needs **all** of its signers. So the demo attack adds a **new rule** for the rogue key; it does not add a signer to the owner's rule.
+
+**Environment (`.env.example`):**
+```
+RPC_URL=https://soroban-testnet.stellar.org
+NETWORK_PASSPHRASE="Test SDF Network ; September 2015"
+WATCHED_ACCOUNTS=
+ACCOUNT_WASM_HASH=
+ED25519_VERIFIER_ID=
+WEBAUTHN_VERIFIER_ID=
+SPENDING_LIMIT_POLICY_ID=
+TELEGRAM_BOT_TOKEN=        # optional
+TELEGRAM_CHAT_ID=          # optional
+WEB_BASE_URL=http://localhost:5173
+```
+
+---
+
+## 9. Test cases
+
+### Unit (no network)
+- [ ] **UT-1** New unlimited rule on a token → CRITICAL
+- [ ] **UT-2** New rule with recognised spending limit → WARNING
+- [ ] **UT-3** New rule with unknown policy only → not treated as limited
+- [ ] **UT-4** Spending limit removed → CRITICAL
+- [ ] **UT-5** Limit raised → WARNING; lowered → INFO
+- [ ] **UT-6** Signer added to sole policy-free admin rule → CRITICAL with lockout wording
+- [ ] **UT-7** Signer added to a threshold rule → WARNING
+- [ ] **UT-8** Unknown or malformed event → WARNING, no crash
+- [ ] **UT-9** Same event ID twice → one alert
+- [ ] **UT-10** Restart resumes from saved cursor; corrupt state file fails loudly
+- [ ] **UT-11** Cursor older than RPC retention → warns about the gap, then resumes
+- [ ] **UT-12** Rule name with markup / newlines / URL is shown harmlessly
+- [ ] **UT-13** Telegram failure → retried, event not marked delivered
+- [ ] **UT-14** Revoke guard refuses to remove the last valid admin rule (expired rules don't count)
+- [ ] **UT-15** More than 25 watched contracts → split across requests
+
+### Integration (testnet)
+- [ ] **IT-1** Adding a rule produces a decoded alert within 30 s
+- [ ] **IT-2** Changing a spending limit is detected from the policy contract
+- [ ] **IT-3** On a policy-free rule with two signers, one signer alone is rejected
+- [ ] **IT-4** Rogue key can transfer before revoke
+- [ ] **IT-5** Same rogue key **fails** after revoke
+- [ ] **IT-6** Watcher stopped during a change still alerts after restart
+
+### End to end and manual
+- [ ] **E2E-1** `npm run demo` passes from a fresh clone
+- [ ] **E2E-2** Demo passes twice in a row
+- [ ] 🧑 **M-1** Passkey create, simulate phishing, alert, revoke, in a real browser
+- [ ] 🧑 **M-2** Telegram message arrives on a phone and reads clearly
+- [ ] 🧑 **M-3** Cancelling the passkey prompt leaves a clear message and no change
+
+## 10. Acceptance criteria
+- [ ] **AC-1** All FR-1 to FR-11 demonstrably work
+- [ ] **AC-2** All UT, IT and E2E cases pass
+- [ ] **AC-3** README has: what, who, how to run, contract IDs, tx hashes, limits, what is unfinished
+- [ ] **AC-4** Public repo, no secrets in history
+- [ ] **AC-5** A second machine or clean folder can run it
+
+---
+
+## 11. Tasks
+
+### Phase 0: prove the idea (27 Dec, do this before anything else)
+- [x] ~~**T0.1** Scaffold workspaces, strict TS, Vitest, lint, `.gitignore`, `.env.example`. **Verify:** `npm test` runs.~~
+- [ ] **T0.2** Pin compatible versions of the kit and SDK. **Verify:** `npm ls @stellar/stellar-sdk` has no errors.
+- [ ] **T0.3** Spike: deploy a test account with an Ed25519 admin signer, add a rule, change a limit. **Verify:** tx hashes printed.
+- [ ] **T0.4** Fetch the events and record real topics and payloads in `docs/events.md`; save them as test fixtures. **Verify:** every FR-3 change is listed or marked "no event".
+
+**GATE:** if rule and signer changes cannot be read from events, stop and discuss polling rule state instead.
+
+### Phase 1: core logic (27 Dec)
+- [ ] **T1.1** Event decoder using T0.4 fixtures. **Verify:** UT-8.
+- [ ] **T1.2** Severity classifier. **Verify:** UT-1 to UT-7.
+- [ ] **T1.3** Alert formatter. **Verify:** UT-12.
+
+### Phase 2: watcher (27 Dec)
+- [ ] **T2.1** Polling, chunking, cursor and dedupe store. **Verify:** UT-9, 10, 11, 15.
+- [ ] **T2.2** Rule detail reader. **Verify:** IT-1, IT-2.
+- [ ] **T2.3** Console and Telegram notifiers. **Verify:** UT-13, IT-6.
+- [ ] 🧑 **T2.4** Create a Telegram bot with @BotFather and add token and chat ID to `.env`. **Verify:** M-2.
+
+### Phase 3: revoke (28 Dec)
+- [ ] **T3.1** Revoke logic and lockout guard. **Verify:** UT-14.
+- [ ] **T3.2** Headless demo: deploy, fund, attack, alert, spend, revoke, failed spend. **Verify:** IT-3, 4, 5, E2E-1.
+
+### Phase 4: web (28 Dec)
+- [ ] **T4.1** Passkey create and connect. **Verify:** connects after page reload.
+- [ ] **T4.2** Rule list with severity highlighting. **Verify:** matches chain state.
+- [ ] **T4.3** Revoke button and phishing simulation. **Verify:** M-1, M-3.
+
+### Phase 5: ship (29 Dec)
+- [ ] **T5.1** README with "How to run", architecture diagram, IDs, hashes, limits. **Verify:** AC-3.
+- [ ] **T5.2** GitHub Actions for lint and unit tests. **Verify:** green run.
+- [ ] **T5.3** Secret scan and clean-clone run. **Verify:** E2E-2, AC-4, AC-5.
+- [ ] 🧑 **T5.4** Check the DoraHacks project list for near-duplicates and sharpen the description.
+- [ ] 🧑 **T5.5** Submit on DoraHacks (demo video optional). **Verify:** submission page is visible.
+
+### If time runs short, cut in this order
+1. Stretch items
+2. Telegram (keep console alerts)
+3. Web polish (keep a bare revoke page)
+
+Never cut: T0.4, the headless demo, the README.
+
+---
+
+## 12. Progress log
+| Date/time (IST) | Task | Result / evidence | Notes |
+|---|---|---|---|
+| 2026-12-26 18:25 | T0.1 | `npm test` 1 file / 3 tests passed; `npm run lint` and `npm run typecheck` clean; `npm run build:web` + `npm run demo` run. | npm workspaces (core, watcher, web), TS 6.0.3 strict, Vitest 5.1.2, ESLint 10 flat config. Pinned `smart-account-kit` 0.11.1 + `@stellar/stellar-sdk` 17.5.0 (kit 0.11.1 depends on SDK ^17.4.0). Root `overrides` pins `axios` 1.23.0 (audit 0). Note: npm 11 optional-deps bug needed a clean reinstall for rolldown binding, so always install from lockfile. |
+
+## 13. Submission draft
+**One line:** KeyWatch tells you when a new key can spend from your Stellar smart wallet, and lets you revoke it with your passkey.
+
+**Judging map:** Working product (30): `npm run demo` with tx hashes. Innovation (25): monitoring of smart account permissions. Market fit (25): owners and passkey app teams. Code quality (20): pure core, tests, CI.
