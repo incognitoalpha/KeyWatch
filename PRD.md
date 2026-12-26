@@ -150,7 +150,7 @@ WEB_BASE_URL=http://localhost:5173
 - [ ] **UT-9** Same event ID twice → one alert
 - [ ] **UT-10** Restart resumes from saved cursor; corrupt state file fails loudly
 - [ ] **UT-11** Cursor older than RPC retention → warns about the gap, then resumes
-- [ ] **UT-12** Rule name with markup / newlines / URL is shown harmlessly
+- [x] ~~**UT-12** Rule name with markup / newlines / URL is shown harmlessly~~
 - [ ] **UT-13** Telegram failure → retried, event not marked delivered
 - [ ] **UT-14** Revoke guard refuses to remove the last valid admin rule (expired rules don't count)
 - [ ] **UT-15** More than 25 watched contracts → split across requests
@@ -192,7 +192,7 @@ WEB_BASE_URL=http://localhost:5173
 ### Phase 1: core logic (27 Dec)
 - [x] ~~**T1.1** Event decoder using T0.4 fixtures. **Verify:** UT-8.~~
 - [x] ~~**T1.2** Severity classifier. **Verify:** UT-1 to UT-7.~~
-- [ ] **T1.3** Alert formatter. **Verify:** UT-12.
+- [x] ~~**T1.3** Alert formatter. **Verify:** UT-12.~~
 
 ### Phase 2: watcher (27 Dec)
 - [ ] **T2.1** Polling, chunking, cursor and dedupe store. **Verify:** UT-9, 10, 11, 15.
@@ -228,6 +228,7 @@ Never cut: T0.4, the headless demo, the README.
 ## 12. Progress log
 | Date/time (IST) | Task | Result / evidence | Notes |
 |---|---|---|---|
+| 2026-12-26 20:03 | T1.3 | `npm test` 5 files / 34 tests passed; `npm run typecheck` + `npm run lint` clean. UT-12 covered in `packages/core/test/format.test.ts`. | `packages/core/src/format.ts` outputs plain-text alerts matching PRD layout (severity headline, wallet/rule, scope/expiry, explorer link, review/revoke link) and sanitizes untrusted rule names: flattens control chars/newlines, defangs URLs, HTML-escapes markup, bounds length. |
 | 2026-12-26 19:48 | T1.2 | `npm test` 4 files / 29 tests passed; `npm run typecheck` + `npm run lint` clean. UT-1..UT-8 covered in `packages/core/test/classify.test.ts`. | `classifyEvent(event, ctx)` implements section 7: new rule without recognised limit CRITICAL, with limit WARNING, unknown policy never counts; spending limit removed CRITICAL; admin lockout detection needs sole policy-free non-threshold Default rule; signer added otherwise WARNING; limit raised WARNING / lowered INFO; expiry extended WARNING; rename/removals INFO; unknown event/policy/unavailable rule WARNING. `notify` flag suppresses companion/registry/enforced events so the watcher alerts once per change. |
 | 2026-12-26 19:39 | T1.1 | `npm test` 3 files / 16 tests passed; `npm run typecheck` + `npm run lint` clean. `packages/core/src/events.ts` decodes all 33 fixture events with zero unknowns; UT-8 unknown/malformed cases return `unknown` without throwing (final WARNING severity lands in T1.2). | Decoded kinds: rule_added/removed/meta_updated, signer_registered/deregistered/added/removed, policy_registered/added/removed, spending_limit_installed/changed/uninstalled/enforced. Policy events carry `wallet` decoded from topic[1]; helper `isPolicyEventForWallet` filters shared-policy noise. |
 | 2026-12-26 19:26 | T0.4 | `npx tsx scripts/harvest-events.ts` -> 15 tx / 33 events captured in `packages/core/test/fixtures/events-t0.4.json`; `npx tsx scripts/summarize-events.ts` decoded every event; `npm test` 2 files / 6 tests passed; `npm run typecheck` + `npm run lint` clean. `docs/events.md` maps every FR-3 change to observed events or marks no dedicated event. | Account events: `signer_registered`, `signer_deregistered`, `context_rule_added`, `context_rule_removed`, `context_rule_meta_updated`, `signer_added`, `signer_removed`, `policy_registered`, `policy_added`, `policy_removed`. Spending-limit policy events: `spending_limit_installed`, `spending_limit_changed`, `spending_limit_uninstalled` (plus `spending_limit_enforced` spend event to ignore). Policy events carry wallet address in topic[1] and include other wallets; filter by watched account. Gate passes: rule/signer changes are readable from events. |
