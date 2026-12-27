@@ -181,6 +181,143 @@ a {
   color: var(--accent);
 }
 
+.rules-wrap {
+  margin-top: 20px;
+}
+
+.rules-head {
+  display: flex;
+  align-items: flex-start;
+  justify-content: space-between;
+  gap: 16px;
+  margin-bottom: 12px;
+}
+
+.rules-head h2 {
+  margin-bottom: 4px;
+}
+
+.rules-status {
+  margin-bottom: 0;
+  font-size: 0.88rem;
+}
+
+.rules-list {
+  display: grid;
+  gap: 14px;
+}
+
+.rule-card {
+  --severity: var(--muted);
+  border: 1px solid var(--panel-border);
+  border-left: 4px solid var(--severity);
+  border-radius: 14px;
+  padding: 18px;
+  background: rgba(16, 22, 36, 0.92);
+  box-shadow: 0 16px 45px rgba(0, 0, 0, 0.2);
+}
+
+.rule-card.severity-critical {
+  --severity: var(--danger);
+  background: linear-gradient(90deg, rgba(255, 107, 122, 0.09), rgba(16, 22, 36, 0.94) 38%);
+}
+
+.rule-card.severity-warning {
+  --severity: var(--warning);
+  background: linear-gradient(90deg, rgba(255, 200, 87, 0.08), rgba(16, 22, 36, 0.94) 38%);
+}
+
+.rule-card.severity-info {
+  --severity: #8090a8;
+}
+
+.rule-top {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 10px;
+}
+
+.severity-badge {
+  border-radius: 999px;
+  padding: 4px 9px;
+  border: 1px solid color-mix(in srgb, var(--severity) 55%, transparent);
+  background: color-mix(in srgb, var(--severity) 14%, transparent);
+  color: var(--severity);
+  font-size: 0.7rem;
+  font-weight: 800;
+  letter-spacing: 0.06em;
+}
+
+.rule-title {
+  margin: 0;
+  font-size: 1.02rem;
+  word-break: break-word;
+}
+
+.rule-risk-detail {
+  margin: 10px 0 14px;
+  color: var(--text);
+  font-size: 0.92rem;
+}
+
+.rule-facts {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(170px, 1fr));
+  gap: 10px;
+  margin: 0 0 14px;
+}
+
+.rule-facts > div {
+  border: 1px solid var(--panel-border);
+  border-radius: 9px;
+  padding: 9px 10px;
+  background: rgba(8, 11, 18, 0.3);
+}
+
+.rule-facts dt {
+  color: var(--muted);
+  font-size: 0.72rem;
+  text-transform: uppercase;
+  letter-spacing: 0.05em;
+}
+
+.rule-facts dd {
+  margin: 3px 0 0;
+  font-size: 0.9rem;
+  word-break: break-word;
+}
+
+.rule-block {
+  border-top: 1px solid var(--panel-border);
+  padding-top: 12px;
+  margin-top: 12px;
+}
+
+.rule-block h4 {
+  margin: 0 0 4px;
+  font-size: 0.82rem;
+  color: var(--muted);
+  text-transform: uppercase;
+  letter-spacing: 0.05em;
+}
+
+.rule-note {
+  margin: 0 0 8px;
+  color: var(--muted);
+  font-size: 0.84rem;
+}
+
+.rule-list {
+  margin: 0;
+  padding-left: 18px;
+  font-size: 0.88rem;
+}
+
+.rule-list li + li {
+  margin-top: 4px;
+}
+
 .message {
   margin: 16px 0 0;
   border-radius: 10px;
