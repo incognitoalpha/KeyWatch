@@ -165,17 +165,17 @@ WEB_BASE_URL=http://localhost:5173
 
 ### End to end and manual
 - [x] ~~**E2E-1** `npm run demo` passes from a fresh clone~~
-- [ ] **E2E-2** Demo passes twice in a row
+- [x] ~~**E2E-2** Demo passes twice in a row~~
 - [x] ~~🧑 **M-1** Passkey create, simulate phishing, alert, revoke, in a real browser~~
 - [x] ~~🧑 **M-2** Telegram message arrives on a phone and reads clearly~~
 - [x] ~~🧑 **M-3** Cancelling the passkey prompt leaves a clear message and no change~~
 
 ## 10. Acceptance criteria
-- [ ] **AC-1** All FR-1 to FR-11 demonstrably work
-- [ ] **AC-2** All UT, IT and E2E cases pass
+- [x] ~~**AC-1** All FR-1 to FR-11 demonstrably work~~
+- [x] ~~**AC-2** All UT, IT and E2E cases pass~~
 - [x] ~~**AC-3** README has: what, who, how to run, contract IDs, tx hashes, limits, what is unfinished~~
-- [ ] **AC-4** Public repo, no secrets in history
-- [ ] **AC-5** A second machine or clean folder can run it
+- [x] ~~**AC-4** Public repo, no secrets in history~~
+- [x] ~~**AC-5** A second machine or clean folder can run it~~
 
 ---
 
@@ -212,7 +212,7 @@ WEB_BASE_URL=http://localhost:5173
 ### Phase 5: ship (29 Dec)
 - [x] ~~**T5.1** README with "How to run", architecture diagram, IDs, hashes, limits. **Verify:** AC-3.~~
 - [x] ~~**T5.2** GitHub Actions for lint and unit tests. **Verify:** green run.~~
-- [ ] **T5.3** Secret scan and clean-clone run. **Verify:** E2E-2, AC-4, AC-5.
+- [x] ~~**T5.3** Secret scan and clean-clone run. **Verify:** E2E-2, AC-4, AC-5.~~
 - [ ] 🧑 **T5.4** Check the DoraHacks project list for near-duplicates and sharpen the description.
 - [ ] 🧑 **T5.5** Submit on DoraHacks (demo video optional). **Verify:** submission page is visible.
 
@@ -228,6 +228,7 @@ Never cut: T0.4, the headless demo, the README.
 ## 12. Progress log
 | Date/time (IST) | Task | Result / evidence | Notes |
 |---|---|---|---|
+| 2026-12-27 22:25 | T5.3 | Secret scan: Telegram bot token absent from all git history and tracked files; private numeric Telegram chat ID found in `PRD.md` T2.4 log line in 8 commits from T2.4 onward (repo was already public). Redacted chat ID to `[redacted]` across all 8 commits by rewriting `main` (10 earlier commits unchanged; T2.4–T5.2 SHAs changed), verified 0 hits across rewritten history, force-pushed `main`. Clean copy from GitHub `main` tarball into empty temp folder (no `.env`, no `node_modules`): `npm ci` 228 packages / 0 vulnerabilities, `npm run typecheck` exit 0, `npm run lint` exit 0, `npm test` 11 files / 66 tests passed; `npm run demo` passed twice in a row (run 1 wallet `CBZD443Y…LLESA`, deploy `9fbbf01e…cb1f`, attack `2bfaf8b3…f7d0`, alert 1386 ms, rogue spend `38533bfe…e601`, revoke `d88aec1b…417e`; run 2 wallet `CC3U7HTH…XS6J`, deploy `30540cdd…0cb9`, attack `acdc99ab…6c1e`, alert 1365 ms, rogue spend `928ca9bc…6a56`, revoke `8067ce78…cb30`; both `DEMO OK`, post-revoke spend rejected with `Error(Auth, InvalidAction)`). E2E-2, AC-1, AC-2, AC-4, AC-5 verified. | Repo visibility confirmed public via GitHub API. No token rotation needed (bot token never committed). History rewrite changed SHAs from T2.4 onward; GitHub may retain unreferenced old objects until GC. Next: T5.4/T5.5 manual DoraHacks steps. |
 | 2026-12-27 22:00 | T5.2 | Created private GitHub repo `incognitoalpha/KeyWatch` and pushed `main`. `.github/workflows/ci.yml` runs on `ubuntu-latest` with Node 22: `npm ci`, `npm run typecheck`, `npm run lint`, `npm test`. First run failed at `npm ci`/vitest because `package-lock.json` (generated on Windows) lacked all optional `@rolldown/binding-*` packages; regenerated the lockfile in a clean directory so it includes every platform's optional native bindings (plus `lightningcss-*`), then `npm ci`, typecheck, lint, 11 files / 66 tests and build:web passed locally. GitHub Actions run `52137841167` on commit `9d1c389`: conclusion `success`; steps `npm ci`, typecheck, lint and test all `success` (https://github.com/incognitoalpha/KeyWatch/actions/runs/52137841167). | `.github/workflows/ci.yml`; regenerated cross-platform `package-lock.json` (fixes npm optional-dependency bug; direct dependencies unchanged); `README.md` adds CI badge/instructions and updates open tasks. Repo is private until T5.3 secret scan and clean-clone/public check. Next: T5.3 secret scan and clean-clone run (E2E-2, AC-4, AC-5). |
 | 2026-12-27 21:54 | T5.1 | AC-3 verified against `README.md`: includes what KeyWatch is, who it is for, honest limits, architecture diagram and workspace layout, how to run headless demo / web demo / watcher, test commands, severity rules, testnet contract IDs, ten real testnet tx hashes with Stellar Expert links, and what is unfinished. All ten tx hashes re-queried via Soroban testnet RPC `getTransaction` returned `SUCCESS`. | `README.md`: added architecture diagram, testnet IDs, verified tx hashes, limits and unfinished items; references match `.env.example`, `package.json` scripts and real browser/demo runs. Next: T5.2 GitHub Actions CI. |
 | 2026-12-27 21:51 | T4.3 | Manual M-1 and M-3 confirmed by user in a real browser ("all pass"). Automated Chrome + virtual passkey evidence: created wallet `CC2BHJVG6ZRJW5OPT3QNERWOUQYOWGPDBC5BVV7OZDK5TU2CCI5FLJ4O`; last-admin-rule revoke refused with `Refused: this revoke would leave no valid admin rule...` and no passkey prompt; "Simulate phishing approval" added rule #1 `airdrop-claim` CRITICAL (tx `63ac98262d335fec310aad83fa226c8a97cade5345547047e8535613feb07971`), watcher CRITICAL alert in 14955 ms with review link; cancelled passkey on simulate and revoke showed `Passkey prompt was cancelled or timed out. Nothing was changed.` with rule list unchanged; revoke rule #1 succeeded (tx `d74b58ebd079d275296387aa889911c16029b556f8c3a54096daef781d4e0089`); independent RuleReader matched chain (only rule #0 remains); alert link `?account=...&rule=0` highlighted rule #0; signer revoke on a two-signer rule succeeded (tx `af397de9c57852230080c1ba52fcd9ead90424be5eed5681063449498359a955`, wallet `CDKDOZ7FUAF7YXDMNIJT7JNFPMGTHEMBSEAR6RR3YTINMM4CP57HSUWV`, independent RuleReader showed only signer #1 left). `npm test` 11 files / 66 tests passed (new `apps/web/test/owner-signer.test.ts`); typecheck/lint/build:web clean; zero console errors. | `apps/web/src/admin.ts`: `simulatePhishingApproval` adds a policy-free CallContract(XLM) rule for a throwaway Ed25519 key via `kit.rules.add` + `kit.signAndSubmitAdmin`; `revokeTarget` re-reads chain state, applies core `evaluateRevoke` with owner signer IDs derived from the passkey credential ID, then removes rule via `kit.rules.remove` or signer via `wallet.remove_signer`; `apps/web/src/rules.ts` maps owner signer IDs; `main.ts`/UI adds clearly labelled "Simulate phishing approval" button, per-rule and per-signer revoke buttons, lockout refusal messages, cancel-safe errors, alert-link rule highlighting. Next: T5.1 README. |

@@ -219,8 +219,8 @@ Passkey wallet deployment and restore were also verified in Chrome: wallet `CB5K
 
 ## What is unfinished
 
-- **Ship tasks still open:** secret scan, public repo check and clean-clone/E2E-2 run (T5.3), and the manual DoraHacks review/submission steps (T5.4, T5.5).
-- **Final acceptance pass:** AC-1 to AC-5 are checked during the shipping tasks; E2E-2 (demo twice in a row) is part of T5.3. AC-3 (README) and GitHub Actions CI (T5.2) are done.
+- **Ship tasks still open:** the manual DoraHacks review and submission steps (T5.4, T5.5).
+- **Final acceptance pass:** AC-1 to AC-5 are verified. T5.3 confirmed the Telegram bot token was never committed, redacted the private numeric Telegram chat ID from `PRD.md` history, and ran the clean-copy check (fresh GitHub copy: `npm ci`, tests and `npm run demo` twice in a row). AC-3 (README) and GitHub Actions CI (T5.2) are done.
 - **Stretch items not built:** Telegram `/watch` command, hosted web page, expiry reminders.
 - **Operational limits:** the watcher is a local process with a JSON state file; it only alerts while running and while the RPC retention window covers the gap. The web page is a testnet demo that talks to public testnet RPC and Friendbot directly from the browser.
 
