@@ -20,6 +20,15 @@ export {
   type RuleContextType,
   type UnknownEvent,
 } from './events.js';
+export {
+  evaluateRevoke,
+  isRuleExpired,
+  ownerCanSatisfyRule,
+  type RevokeBlockCode,
+  type RevokeDecision,
+  type RevokeGuardInput,
+  type RevokeTarget,
+} from './revoke.js';
 export type {
   Classification,
   ClassificationCode,
