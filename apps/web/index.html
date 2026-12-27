@@ -4,11 +4,68 @@
     <meta charset="UTF-8" />
     <meta name="viewport" content="width=device-width, initial-scale=1.0" />
     <title>KeyWatch</title>
+    <link rel="stylesheet" href="/src/style.css" />
   </head>
   <body>
     <main id="app">
-      <h1>KeyWatch</h1>
-      <p id="status">Scaffold. UI is built in Phase 4 (T4.1-T4.3).</p>
+      <header class="hero">
+        <div>
+          <p class="eyebrow">Stellar testnet · smart wallet access monitor</p>
+          <h1>KeyWatch</h1>
+          <p class="tagline">See who can spend from your smart wallet, and revoke risky keys with your passkey.</p>
+        </div>
+        <span class="network-badge">TESTNET ONLY</span>
+      </header>
+
+      <section id="loading-panel" class="card">
+        <p class="muted">Checking for a saved passkey session…</p>
+      </section>
+
+      <section id="disconnected-panel" class="card" hidden>
+        <h2>Connect your wallet</h2>
+        <p class="muted">
+          Create a testnet smart wallet secured by a passkey, or reconnect an existing passkey wallet on this device.
+        </p>
+        <div class="actions">
+          <button id="create-wallet" type="button" class="primary">Create passkey wallet</button>
+          <button id="connect-wallet" type="button" class="secondary">Connect with passkey</button>
+        </div>
+      </section>
+
+      <section id="connected-panel" class="card" hidden>
+        <div class="connected-head">
+          <div>
+            <p class="eyebrow">Connected smart wallet</p>
+            <h2 id="wallet-address" class="address"></h2>
+          </div>
+          <span class="status-pill">CONNECTED</span>
+        </div>
+        <dl class="facts">
+          <div>
+            <dt>Network</dt>
+            <dd>Stellar testnet</dd>
+          </div>
+          <div>
+            <dt>Primary signer</dt>
+            <dd>This device's passkey</dd>
+          </div>
+          <div id="creation-tx-row" hidden>
+            <dt>Deployment transaction</dt>
+            <dd><a id="creation-tx-link" target="_blank" rel="noreferrer"></a></dd>
+          </div>
+        </dl>
+        <p class="muted">Your session is saved in this browser. Reloading the page reconnects automatically.</p>
+        <div class="actions">
+          <a id="contract-explorer-link" class="button-link" target="_blank" rel="noreferrer">View wallet on explorer</a>
+          <button id="disconnect-wallet" type="button" class="secondary">Disconnect</button>
+        </div>
+      </section>
+
+      <p id="message" class="message" role="status" aria-live="polite" hidden></p>
+
+      <footer class="footer">
+        <p>KeyWatch reads wallet rules from chain and never holds your keys. Testnet only — do not use with real funds.</p>
+      </footer>
     </main>
     <script type="module" src="/src/main.ts"></script>
   </body>
