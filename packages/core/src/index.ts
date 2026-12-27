@@ -7,6 +7,7 @@ export {
   isAdminRule,
   type ClassifyContext,
 } from './classify.js';
+export { formatAlert, sanitizeUntrustedText, type AlertFormatContext } from './format.js';
 export {
   decodeEvent,
   decodeEvents,

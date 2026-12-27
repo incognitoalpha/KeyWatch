@@ -167,4 +167,31 @@ describe('EventPoller', () => {
     expect(groups).toHaveLength(1);
     expect(groups[0]?.map((filter) => filter.length)).toEqual([5, 5, 2]);
   });
+
+  it('does not save a cursor from an empty page so late-indexed events are not skipped', async () => {
+    const store = await tempStateStore();
+    const requests: EventsRequest[] = [];
+    const pages = [page([], 'empty-page-cursor', 1, 50), page([event('e1', 51)], 'cursor-51', 51, 51)];
+    let call = 0;
+    const poller = new EventPoller({
+      contracts: ['C1'],
+      state: store,
+      defaultStartLedger: 100,
+      fetchEvents: async (request) => {
+        requests.push(request);
+        return pages[call++] ?? page([], 'cursor-end', 51, 51);
+      },
+      onEvents: () => {},
+    });
+
+    const first = await poller.pollOnce();
+    expect(first.events).toEqual([]);
+    expect((await store.load())?.cursors).toEqual(['']);
+
+    const second = await poller.pollOnce();
+    expect(requests[1]?.startLedger).toBe(100);
+    expect(requests[1]?.cursor).toBeUndefined();
+    expect(second.events.map((e) => e.id)).toEqual(['e1']);
+    expect((await store.load())?.cursors).toEqual(['cursor-51']);
+  });
 });

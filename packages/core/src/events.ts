@@ -15,7 +15,7 @@ export type RawChainEvent = {
 export type RuleContextType =
   | { tag: 'Default' }
   | { tag: 'CallContract'; contractId: string }
-  | { tag: string; values: unknown[] };
+  | { tag: 'Other'; originalTag: string; values: unknown[] };
 
 export type DecodedSigner =
   | { tag: 'External'; verifierId: string; publicKey: string }
@@ -147,14 +147,14 @@ function parseContextType(value: unknown): RuleContextType | null {
     if (tag === 'CallContract' && isString(rest[0])) {
       return { tag: 'CallContract', contractId: rest[0] };
     }
-    return { tag: tag ?? 'Unknown', values: rest };
+    return { tag: 'Other', originalTag: tag ?? 'Unknown', values: rest };
   }
   if (isRecord(value) && isString(value.tag)) {
     if (value.tag === 'Default') return { tag: 'Default' };
     if (value.tag === 'CallContract' && isString(value.values)) {
       return { tag: 'CallContract', contractId: value.values };
     }
-    return { tag: value.tag, values: Array.isArray(value.values) ? value.values : [] };
+    return { tag: 'Other', originalTag: value.tag, values: Array.isArray(value.values) ? value.values : [] };
   }
   return null;
 }

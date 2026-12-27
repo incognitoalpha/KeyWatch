@@ -44,7 +44,8 @@ export class EventPoller {
     const state = (await this.options.state.load()) ?? emptyState(this.options.defaultStartLedger);
     const groups = chunkContracts(this.options.contracts);
     const requests: EventsRequest[] = groups.map((filters, index) => {
-      const cursor = state.cursors?.[index];
+      const savedCursor = state.cursors?.[index];
+      const cursor = savedCursor === undefined || savedCursor === '' ? undefined : savedCursor;
       return {
         ...(cursor === undefined ? { startLedger: state.startLedger ?? this.options.defaultStartLedger ?? 0 } : { cursor }),
         filters: filters.map((contractIds) => ({ type: 'contract' as const, contractIds: [...contractIds] })),
@@ -79,14 +80,37 @@ export class EventPoller {
       await this.options.onEvents(events);
     }
 
-    const next: WatcherState = {
-      version: 1,
-      startLedger: state.startLedger ?? this.options.defaultStartLedger,
-      cursors: pages.map((page, index) => page.cursor ?? state.cursors?.[index] ?? ''),
-      lastLedger: maxLedger(state.lastLedger, pages, events),
-      seenEventIds: Array.from(seen),
-    };
-    await this.options.state.save(next);
+    // Merge with the latest on-disk state so fields written while onEvents ran
+    // (delivered event IDs, known spending limits) are never clobbered.
+    const next = await this.options.state.update((latest) => {
+      const mergedSeen = Array.from(new Set([...latest.seenEventIds, ...seen]));
+      const startLedger = state.startLedger ?? this.options.defaultStartLedger ?? latest.startLedger;
+      const observedLedger = maxLedger(latest.lastLedger, pages, events);
+      const lastLedger =
+        state.lastLedger !== undefined &&
+        (observedLedger === undefined || state.lastLedger > observedLedger)
+          ? state.lastLedger
+          : observedLedger;
+      const nextState: WatcherState = {
+        ...latest,
+        version: 1,
+        cursors: pages.map((page, index) => {
+          const existing = state.cursors?.[index];
+          // Do not advance past a page that has no events yet: getEvents indexing
+          // can lag a few seconds behind a confirmed transaction.
+          if (page.events.length > 0 && page.cursor) return page.cursor;
+          return existing ?? '';
+        }),
+        lastLedger,
+        seenEventIds: mergedSeen,
+      };
+      if (startLedger === undefined) {
+        delete nextState.startLedger;
+      } else {
+        nextState.startLedger = startLedger;
+      }
+      return nextState;
+    });
     return { events, next, warnings, requests };
   }
 }

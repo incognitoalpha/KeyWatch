@@ -9,8 +9,14 @@ export type WatcherState = {
   cursors?: string[];
   /** Latest ledger already processed, used to detect retention gaps. */
   lastLedger?: number;
-  /** Event IDs already turned into alerts, so one event never alerts twice. */
+  /** Event IDs already delivered as alerts, so one event never alerts twice. */
   seenEventIds: string[];
+  /**
+   * Last observed spending limit per `${wallet}:${ruleId}`, stored as a decimal
+   * string because bigint is not JSON-serialisable. Used to tell a raised limit
+   * from a lowered one after a watcher restart.
+   */
+  knownLimits?: Record<string, string>;
 };
 
 export const MAX_SEEN_EVENT_IDS = 5_000;
@@ -48,11 +54,24 @@ export class WatcherStateStore {
       ...(state.cursors === undefined ? {} : { cursors: [...state.cursors] }),
       ...(state.lastLedger === undefined ? {} : { lastLedger: state.lastLedger }),
       seenEventIds: state.seenEventIds.slice(-MAX_SEEN_EVENT_IDS),
+      ...(state.knownLimits === undefined ? {} : { knownLimits: { ...state.knownLimits } }),
     };
     await mkdir(dirname(this.filePath), { recursive: true });
     const tmpPath = `${this.filePath}.tmp`;
     await writeFile(tmpPath, `${JSON.stringify(normalized, null, 2)}\n`, 'utf8');
     await rename(tmpPath, this.filePath);
+  }
+
+  /**
+   * Apply a change to the latest on-disk state and save it atomically.
+   * Prevents one writer (poller cursors, notifier delivery, limit cache) from
+   * overwriting fields written by another.
+   */
+  async update(mutator: (current: WatcherState) => WatcherState): Promise<WatcherState> {
+    const current = (await this.load()) ?? emptyState();
+    const next = mutator(current);
+    await this.save(next);
+    return next;
   }
 }
 
@@ -71,6 +90,12 @@ function isWatcherState(value: unknown): value is WatcherState {
   }
   if (record['lastLedger'] !== undefined) {
     if (typeof record['lastLedger'] !== 'number' || !Number.isInteger(record['lastLedger'])) return false;
+  }
+  if (record['knownLimits'] !== undefined) {
+    if (typeof record['knownLimits'] !== 'object' || record['knownLimits'] === null) return false;
+    if (Array.isArray(record['knownLimits'])) return false;
+    const limits = record['knownLimits'] as Record<string, unknown>;
+    if (!Object.values(limits).every((limit) => typeof limit === 'string')) return false;
   }
   return true;
 }
