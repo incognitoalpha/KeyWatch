@@ -1,5 +1,7 @@
 # KeyWatch
 
+[![CI](https://github.com/incognitoalpha/KeyWatch/actions/workflows/ci.yml/badge.svg)](https://github.com/incognitoalpha/KeyWatch/actions/workflows/ci.yml)
+
 KeyWatch alerts owners of Stellar smart wallets when spending access changes, and lets them revoke risky keys with their passkey.
 
 **Stellar testnet only.** There is no mainnet support. Do not use with real funds.
@@ -77,7 +79,7 @@ Prerequisites: Node >= 22.12, npm, and internet access to Stellar testnet RPC an
 From a fresh clone in three commands:
 
 ```bash
-git clone <repo-url> && cd KeyWatch
+git clone https://github.com/incognitoalpha/KeyWatch.git && cd KeyWatch
 npm ci
 npm run demo
 ```
@@ -148,6 +150,8 @@ npm run demo         # headless testnet end-to-end story
 
 Unit tests cover event decoding, severity classification, alert formatting, polling/cursor/dedupe, notifier retry, revoke lockout guard and web rule-view rendering. Integration tests run on Stellar testnet and cover rule reading, spending-limit changes, watcher alerts within 30 seconds, and revoke behavior.
 
+GitHub Actions (`.github/workflows/ci.yml`) runs `npm ci`, `npm run typecheck`, `npm run lint` and `npm test` on every push to `main` and on pull requests.
+
 ## Severity rules
 
 | Severity | Condition |
@@ -215,8 +219,8 @@ Passkey wallet deployment and restore were also verified in Chrome: wallet `CB5K
 
 ## What is unfinished
 
-- **Ship tasks still open:** GitHub Actions CI for lint and unit tests (T5.2), secret scan and clean-clone/E2E-2 run (T5.3), and the manual DoraHacks review/submission steps (T5.4, T5.5).
-- **Final acceptance pass:** AC-1 to AC-5 are checked during the shipping tasks; E2E-2 (demo twice in a row) is part of T5.3.
+- **Ship tasks still open:** secret scan, public repo check and clean-clone/E2E-2 run (T5.3), and the manual DoraHacks review/submission steps (T5.4, T5.5).
+- **Final acceptance pass:** AC-1 to AC-5 are checked during the shipping tasks; E2E-2 (demo twice in a row) is part of T5.3. AC-3 (README) and GitHub Actions CI (T5.2) are done.
 - **Stretch items not built:** Telegram `/watch` command, hosted web page, expiry reminders.
 - **Operational limits:** the watcher is a local process with a JSON state file; it only alerts while running and while the RPC retention window covers the gap. The web page is a testnet demo that talks to public testnet RPC and Friendbot directly from the browser.
 
