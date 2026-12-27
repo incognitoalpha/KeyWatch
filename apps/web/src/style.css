@@ -315,7 +315,53 @@ a {
 }
 
 .rule-list li + li {
-  margin-top: 4px;
+  margin-top: 6px;
+}
+
+.demo-card {
+  margin-top: 20px;
+  border-color: rgba(255, 200, 87, 0.28);
+}
+
+button.warning-button {
+  background: var(--warning);
+  color: #2a1d00;
+}
+
+button.danger {
+  border-color: rgba(255, 107, 122, 0.5);
+  background: rgba(255, 107, 122, 0.12);
+  color: #ffd4d9;
+  padding: 8px 12px;
+  font-size: 0.82rem;
+}
+
+button.danger.mini {
+  padding: 4px 9px;
+  margin-left: 8px;
+  font-size: 0.76rem;
+  border-radius: 8px;
+}
+
+.rule-actions {
+  display: flex;
+  justify-content: flex-end;
+  margin-top: 14px;
+}
+
+.linked-badge {
+  border-radius: 999px;
+  padding: 4px 9px;
+  border: 1px solid rgba(94, 230, 181, 0.45);
+  background: rgba(94, 230, 181, 0.1);
+  color: var(--accent);
+  font-size: 0.68rem;
+  font-weight: 800;
+  letter-spacing: 0.06em;
+}
+
+.rule-card.target-rule {
+  box-shadow: 0 0 0 2px var(--accent), 0 16px 45px rgba(0, 0, 0, 0.25);
 }
 
 .message {

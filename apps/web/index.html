@@ -61,6 +61,20 @@
         </div>
       </section>
 
+      <p id="message" class="message" role="status" aria-live="polite" hidden></p>
+
+      <section id="demo-panel" class="card demo-card" hidden>
+        <p class="eyebrow">Testnet demo only</p>
+        <h2>Phishing simulation</h2>
+        <p class="muted">
+          Acts like a fake dapp asking for your passkey approval. It adds a new unlimited spending rule
+          controlled by a throwaway rogue key, so you can watch KeyWatch highlight it and then revoke it.
+        </p>
+        <div class="actions">
+          <button id="simulate-phishing" type="button" class="warning-button">Simulate phishing approval</button>
+        </div>
+      </section>
+
       <section id="rules-section" class="rules-wrap" hidden>
         <div class="rules-head">
           <div>
@@ -72,8 +86,6 @@
         </div>
         <div id="rules-list" class="rules-list"></div>
       </section>
-
-      <p id="message" class="message" role="status" aria-live="polite" hidden></p>
 
       <footer class="footer">
         <p>KeyWatch reads wallet rules from chain and never holds your keys. Testnet only — do not use with real funds.</p>

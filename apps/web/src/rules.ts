@@ -5,10 +5,44 @@ import { TESTNET } from './config';
 export type ChainRules = {
   rules: RuleDetails[];
   currentLedger: number;
+  /** Signer IDs on the account that belong to the connected passkey credential. */
+  ownerSignerIds: number[];
 };
 
 function toHex(bytes: Uint8Array): string {
   return Array.from(bytes, (byte) => byte.toString(16).padStart(2, '0')).join('');
+}
+
+function base64UrlToBytes(value: string): Uint8Array {
+  const base64 = value.replace(/-/g, '+').replace(/_/g, '/');
+  const padded = base64 + '='.repeat((4 - (base64.length % 4)) % 4);
+  const binary = atob(padded);
+  return Uint8Array.from(binary, (character) => character.charCodeAt(0));
+}
+
+/**
+ * WebAuthn signer key data is the 65-byte P-256 public key followed by the
+ * credential ID bytes, so the connected passkey's on-chain signer IDs can be
+ * identified from chain data plus the session credential ID.
+ */
+export function ownerSignerIdsForCredential(
+  rules: readonly RuleDetails[],
+  credentialId: string,
+): number[] {
+  const credentialHex = toHex(base64UrlToBytes(credentialId));
+  const ids = new Set<number>();
+  for (const rule of rules) {
+    for (const signer of rule.signers ?? []) {
+      if (
+        signer.kind === 'webauthn' &&
+        signer.publicKey !== undefined &&
+        signer.publicKey.endsWith(credentialHex)
+      ) {
+        ids.add(signer.signerId);
+      }
+    }
+  }
+  return [...ids];
 }
 
 function toRuleSigner(signer: ContractSigner, signerId: number): RuleSigner {
@@ -61,7 +95,10 @@ function toRuleDetails(contextRule: ContextRule, policies: RulePolicy[]): RuleDe
  * Read rule count and every rule directly from the smart-account contract,
  * plus the live spending-limit policy data for each attached recognised policy.
  */
-export async function readChainRules(kit: SmartAccountKit): Promise<ChainRules> {
+export async function readChainRules(
+  kit: SmartAccountKit,
+  credentialId: string,
+): Promise<ChainRules> {
   const contractId = kit.contractId;
   if (!contractId) throw new Error('Connect a wallet before reading rules.');
 
@@ -103,5 +140,9 @@ export async function readChainRules(kit: SmartAccountKit): Promise<ChainRules> 
     }
   }
 
-  return { rules, currentLedger: latestLedger };
+  return {
+    rules,
+    currentLedger: latestLedger,
+    ownerSignerIds: ownerSignerIdsForCredential(rules, credentialId),
+  };
 }
