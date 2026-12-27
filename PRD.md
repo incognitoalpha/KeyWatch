@@ -167,7 +167,7 @@ WEB_BASE_URL=http://localhost:5173
 - [ ] **E2E-1** `npm run demo` passes from a fresh clone
 - [ ] **E2E-2** Demo passes twice in a row
 - [ ] 🧑 **M-1** Passkey create, simulate phishing, alert, revoke, in a real browser
-- [ ] 🧑 **M-2** Telegram message arrives on a phone and reads clearly
+- [x] ~~🧑 **M-2** Telegram message arrives on a phone and reads clearly~~
 - [ ] 🧑 **M-3** Cancelling the passkey prompt leaves a clear message and no change
 
 ## 10. Acceptance criteria
@@ -198,7 +198,7 @@ WEB_BASE_URL=http://localhost:5173
 - [x] ~~**T2.1** Polling, chunking, cursor and dedupe store. **Verify:** UT-9, 10, 11, 15.~~
 - [x] ~~**T2.2** Rule detail reader. **Verify:** IT-1, IT-2.~~
 - [x] ~~**T2.3** Console and Telegram notifiers. **Verify:** UT-13, IT-6.~~
-- [ ] 🧑 **T2.4** Create a Telegram bot with @BotFather and add token and chat ID to `.env`. **Verify:** M-2.
+- [x] ~~🧑 **T2.4** Create a Telegram bot with @BotFather and add token and chat ID to `.env`. **Verify:** M-2.~~
 
 ### Phase 3: revoke (28 Dec)
 - [ ] **T3.1** Revoke logic and lockout guard. **Verify:** UT-14.
@@ -228,6 +228,7 @@ Never cut: T0.4, the headless demo, the README.
 ## 12. Progress log
 | Date/time (IST) | Task | Result / evidence | Notes |
 |---|---|---|---|
+| 2026-12-27 20:33 | T2.4 | Telegram bot @ACCmonitor2_bot created by user via @BotFather; token and chat ID stored only in local `.env` (gitignored, not committed). Two messages sent through real `TelegramNotifier` to chat `[redacted]` (short test + formatted T0.4 fixture alert); user confirmed both arrived on phone and formatted alert reads clearly (M-2). `loadConfig` verified `.env`: 1 watched account, Telegram enabled. | Manual task. No secret in git. |
 | 2026-12-27 17:59 | T2.3 | `npm test` 8 files / 49 tests passed; `npm run typecheck` + `npm run lint` clean; `npm run test:int` 2 files / 3 tests passed on testnet (81 s). UT-13 in `apps/watcher/test/notifiers.test.ts`; IT-1 and IT-6 in `apps/watcher/test/watcher.int.test.ts`; IT-2 reader test still passes via shared `apps/watcher/test/support/testnet.ts`. | `apps/watcher/src/notifiers.ts`: ConsoleNotifier, TelegramNotifier (plain text, no `parse_mode`, retries failed sends), AlertDispatcher (marks event delivered only after all notifiers succeed; failed send leaves event unseen and retried on next poll). Added full pipeline `watcher.ts` + `rpc.ts` + `config.ts` + CLI `index.ts`; state adds persisted `knownLimits` and merge-safe `update()`; poller keeps cursor on empty pages so late-indexed events are not skipped. IT-1 alert test also covers the watcher pipeline end to end. Next: T2.4 manual Telegram bot setup. |
 | 2026-12-26 20:31 | T2.2 | `npm test` 6 files / 40 tests passed; `npm run typecheck` + `npm run lint` clean; `npm run test:int` 1 file / 1 test passed on testnet (~30 s). `apps/watcher/test/rule-reader.int.test.ts` deploys a wallet, adds a CallContract(XLM) rule with a 50 XLM/day limit, reads it back, then sets the limit to 200 XLM and reads the new value. | `apps/watcher/src/rules.ts` maps `ContextRule` to core `RuleDetails`: scope, signer IDs/details, policy IDs/addresses, expiry and spending-limit data from the policy contract. IT-1's decoded-alert-within-30s half still needs the T2.3 notifier pipeline. |
 | 2026-12-26 20:17 | T2.1 | `npm test` 6 files / 40 tests passed; `npm run typecheck` + `npm run lint` clean. UT-9/10/11/15 covered in `apps/watcher/test/poller.test.ts`. | `apps/watcher/src/chunk.ts`, `state.ts`, `poller.ts`: splits >25 contracts into requests with ≤5 filters of ≤5 contract IDs; atomic JSON state stores per-group cursors, last ledger and seen event IDs; corrupt state throws; retention gap emits a warning then resumes from the saved cursor. |
