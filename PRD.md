@@ -158,13 +158,13 @@ WEB_BASE_URL=http://localhost:5173
 ### Integration (testnet)
 - [x] ~~**IT-1** Adding a rule produces a decoded alert within 30 s~~
 - [x] ~~**IT-2** Changing a spending limit is detected from the policy contract~~
-- [ ] **IT-3** On a policy-free rule with two signers, one signer alone is rejected
-- [ ] **IT-4** Rogue key can transfer before revoke
-- [ ] **IT-5** Same rogue key **fails** after revoke
+- [x] ~~**IT-3** On a policy-free rule with two signers, one signer alone is rejected~~
+- [x] ~~**IT-4** Rogue key can transfer before revoke~~
+- [x] ~~**IT-5** Same rogue key **fails** after revoke~~
 - [x] ~~**IT-6** Watcher stopped during a change still alerts after restart~~
 
 ### End to end and manual
-- [ ] **E2E-1** `npm run demo` passes from a fresh clone
+- [x] ~~**E2E-1** `npm run demo` passes from a fresh clone~~
 - [ ] **E2E-2** Demo passes twice in a row
 - [ ] 🧑 **M-1** Passkey create, simulate phishing, alert, revoke, in a real browser
 - [x] ~~🧑 **M-2** Telegram message arrives on a phone and reads clearly~~
@@ -202,7 +202,7 @@ WEB_BASE_URL=http://localhost:5173
 
 ### Phase 3: revoke (28 Dec)
 - [x] ~~**T3.1** Revoke logic and lockout guard. **Verify:** UT-14.~~
-- [ ] **T3.2** Headless demo: deploy, fund, attack, alert, spend, revoke, failed spend. **Verify:** IT-3, 4, 5, E2E-1.
+- [x] ~~**T3.2** Headless demo: deploy, fund, attack, alert, spend, revoke, failed spend. **Verify:** IT-3, 4, 5, E2E-1.~~
 
 ### Phase 4: web (28 Dec)
 - [ ] **T4.1** Passkey create and connect. **Verify:** connects after page reload.
@@ -228,6 +228,7 @@ Never cut: T0.4, the headless demo, the README.
 ## 12. Progress log
 | Date/time (IST) | Task | Result / evidence | Notes |
 |---|---|---|---|
+| 2026-12-27 21:11 | T3.2 | `npm test` 9 files / 61 tests passed; `npm run typecheck` + `npm run lint` clean; `npm run test:int` 3 files / 4 tests passed on testnet (118.70 s), including `apps/watcher/test/revoke.int.test.ts` for IT-3/IT-4/IT-5. `npm run demo` passed twice: local run (wallet `CDLROBJ…KSZQ`, deploy `a5080fbc…b4a3`, attack `bc7e1cbd…b056`, spend `3bf63fd3…f51e`, revoke `572f01ed…7951`, alert in 1412 ms) and fresh-folder `npm ci` run without `.env` (wallet `CCQD2GOY…T3L`, deploy `45081fc0…a57a`, attack `4046cdfb…0f4a`, spend `f60b9349…7d0c`, revoke `f80d6645…a97d`, alert in 1969 ms). IT-3 rejected one owner signer with `Error(Auth, InvalidAction)`; IT-5 rejected rogue spend after revoke with same error. | `scripts/lib/headless.ts`: shared testnet deploy/fund/admin-sign/transfer/balance helpers; watcher test support re-exports them. `scripts/demo.ts`: headless story with 2-signer policy-free admin rule, funding, IT-3 rejection, rogue unlimited rule, watcher CRITICAL alert, guard check, rogue spend, revoke, failed spend; prints every tx hash + explorer link, no Telegram/browser, no `.env` required. Next: T4.1 web passkey connect. |
 | 2026-12-27 20:35 | T3.1 | `npm test` 9 files / 61 tests passed; `npm run typecheck` + `npm run lint` clean. UT-14 covered in `packages/core/test/revoke.test.ts` (last valid admin rule refused, expired admin rules ignored, valid_until edge, rogue rule revoke allowed, signer lockout cases). | `packages/core/src/revoke.ts` pure lockout guard (`evaluateRevoke`, `isRuleExpired`, `ownerCanSatisfyRule`): refuses removing last valid admin rule, ignores expired admin rules, refuses removals that leave a rule empty, and when owner signer IDs are supplied refuses revokes the owner cannot satisfy alone; returns clear messages and remaining admin rule IDs for UI/demo. |
 | 2026-12-27 20:33 | T2.4 | Telegram bot @ACCmonitor2_bot created by user via @BotFather; token and chat ID stored only in local `.env` (gitignored, not committed). Two messages sent through real `TelegramNotifier` to chat `[redacted]` (short test + formatted T0.4 fixture alert); user confirmed both arrived on phone and formatted alert reads clearly (M-2). `loadConfig` verified `.env`: 1 watched account, Telegram enabled. | Manual task. No secret in git. |
 | 2026-12-27 17:59 | T2.3 | `npm test` 8 files / 49 tests passed; `npm run typecheck` + `npm run lint` clean; `npm run test:int` 2 files / 3 tests passed on testnet (81 s). UT-13 in `apps/watcher/test/notifiers.test.ts`; IT-1 and IT-6 in `apps/watcher/test/watcher.int.test.ts`; IT-2 reader test still passes via shared `apps/watcher/test/support/testnet.ts`. | `apps/watcher/src/notifiers.ts`: ConsoleNotifier, TelegramNotifier (plain text, no `parse_mode`, retries failed sends), AlertDispatcher (marks event delivered only after all notifiers succeed; failed send leaves event unseen and retried on next poll). Added full pipeline `watcher.ts` + `rpc.ts` + `config.ts` + CLI `index.ts`; state adds persisted `knownLimits` and merge-safe `update()`; poller keeps cursor on empty pages so late-indexed events are not skipped. IT-1 alert test also covers the watcher pipeline end to end. Next: T2.4 manual Telegram bot setup. |
